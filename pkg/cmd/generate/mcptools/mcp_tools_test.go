@@ -123,6 +123,15 @@ func TestRenderSnippets(t *testing.T) {
 	if strings.Index(catalog, "**Search**") > strings.Index(catalog, "**Analytics**") {
 		t.Errorf("catalog sections out of order:\n%s", catalog)
 	}
+
+	tools.ChatGPT = []Tool{}
+	snippets, err = renderSnippets(&tools, docs)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := snippets["chatgpt.mdx"]; got != header+"\n" {
+		t.Errorf("unexpected empty ChatGPT snippet: %q", got)
+	}
 }
 
 func mustParse(t *testing.T) Tools {
@@ -162,7 +171,6 @@ func TestRenderSnippetsProblems(t *testing.T) {
 
 	for _, want := range []string{
 		"w changes data",
-		"No tool for the ChatGPT table",
 		"no_endpoint has no endpoint",
 		"many has several endpoints",
 		"missing_page: /doc/rest-api/search/nope doesn't exist",
