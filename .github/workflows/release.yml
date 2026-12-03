@@ -21,3 +21,29 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  bump-docs:
+    needs: goreleaser
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: algolia/docs-new
+          token: ${{ secrets.DOCS_REPO_TOKEN }}
+      - name: Bump docli version
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          grep -rlE 'docli-version: "v[^"]+"' .github/workflows \
+            | xargs sed -i -E "s/(docli-version: )\"v[^\"]+\"/\1\"${VERSION}\"/"
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.DOCS_REPO_TOKEN }}
+          branch: chore/bump-docli-${{ github.ref_name }}
+          base: main
+          commit-message: "chore: bump docli to ${{ github.ref_name }}"
+          title: "chore: bump docli to ${{ github.ref_name }}"
+          body: |
+            Automated bump of the `docli` version used in workflows.
+
+            Release: https://github.com/algolia/docli/releases/tag/${{ github.ref_name }}
+          delete-branch: true
