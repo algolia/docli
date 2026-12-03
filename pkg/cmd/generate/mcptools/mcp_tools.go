@@ -101,7 +101,7 @@ func NewCommand() *cobra.Command {
 
 			The command fails instead of rendering a table
 			that the wording of the guide would contradict:
-			a tool that changes data, an empty table, a group without a section,
+			a tool that changes data, an empty direct or catalog table, a group without a section,
 			or a tool it can't describe.
 		`),
 		Example: heredoc.Doc(`
@@ -280,7 +280,6 @@ func validateTools(tools *Tools) []string {
 	}{
 		{tools.Direct, "direct-tools"},
 		{tools.Catalog, "algolia_call_read_tool"},
-		{tools.ChatGPT, "ChatGPT"},
 	} {
 		if len(table.tools) == 0 {
 			problems = append(problems, fmt.Sprintf(
@@ -380,6 +379,10 @@ func pageTitle(path string) string {
 // formats them, so a diff shows only the rows that changed. A cell is one line,
 // and a bare pipe would end it.
 func renderTable(rows []row) string {
+	if len(rows) == 0 {
+		return header + "\n"
+	}
+
 	cells := make([]row, 0, len(rows)+1)
 	cells = append(cells, row{tool: "Tool", description: "Description"})
 
