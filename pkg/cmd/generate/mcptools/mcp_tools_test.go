@@ -125,10 +125,12 @@ func TestRenderSnippets(t *testing.T) {
 	}
 
 	tools.ChatGPT = []Tool{}
+
 	snippets, err = renderSnippets(&tools, docs)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if got := snippets["chatgpt.mdx"]; got != header+"\n" {
 		t.Errorf("unexpected empty ChatGPT snippet: %q", got)
 	}
