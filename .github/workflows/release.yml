@@ -36,6 +36,7 @@ jobs:
           grep -rlE 'docli-version: "v[^"]+"' .github/workflows \
             | xargs sed -i -E "s/(docli-version: )\"v[^\"]+\"/\1\"${VERSION}\"/"
       - uses: peter-evans/create-pull-request@v8
+        id: cpr
         with:
           token: ${{ secrets.DOCS_REPO_TOKEN }}
           branch: chore/bump-docli-${{ github.ref_name }}
@@ -47,3 +48,9 @@ jobs:
 
             Release: https://github.com/algolia/docli/releases/tag/${{ github.ref_name }}
           delete-branch: true
+      - name: Enable auto-merge
+        if: steps.cpr.outputs.pull-request-number != ''
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_REPO_TOKEN }}
+          PR_NUMBER: ${{ steps.cpr.outputs.pull-request-number }}
+        run: gh pr merge "$PR_NUMBER" --auto --squash --repo algolia/docs-new
