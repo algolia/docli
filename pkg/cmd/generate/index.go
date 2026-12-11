@@ -6,6 +6,7 @@ import (
 	"github.com/algolia/docli/pkg/cmd/generate/clients"
 	"github.com/algolia/docli/pkg/cmd/generate/guides"
 	"github.com/algolia/docli/pkg/cmd/generate/mcptools"
+	"github.com/algolia/docli/pkg/cmd/generate/nav"
 	"github.com/algolia/docli/pkg/cmd/generate/openapi"
 	"github.com/algolia/docli/pkg/cmd/generate/sla"
 	"github.com/algolia/docli/pkg/cmd/generate/snippets"
@@ -39,6 +40,7 @@ func NewGenerateCmd() *cobra.Command {
 	command.AddCommand(cdn.NewCdnCommand())
 	command.AddCommand(supportedllms.NewCommand())
 	command.AddCommand(mcptools.NewCommand())
+	command.AddCommand(nav.NewCommand())
 
 	return command
 }
