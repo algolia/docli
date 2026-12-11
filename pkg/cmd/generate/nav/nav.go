@@ -66,6 +66,11 @@ func NewCommand() *cobra.Command {
 		`),
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
+			// The arguments are valid at this point, so errors are about the docs,
+			// not about how to use the command.
+			cmd.SilenceUsage = true
+			cmd.SilenceErrors = true
+
 			printer, err := output.New(cmd)
 			if err != nil {
 				return err
@@ -104,14 +109,7 @@ func runCommand(opts *Options, printer *output.Printer) error {
 
 	placements, unplaced := place(configs, missing)
 
-	verb := "Adding"
-	if opts.Check {
-		verb = "Missing"
-	}
-
-	for _, p := range placements {
-		printer.Infof("%s %s (group %q in %s)\n", verb, p.Page, p.Group, filepath.Base(p.File))
-	}
+	reportPlacements(printer, placements, opts.Check)
 
 	if !opts.Check {
 		if err = writeConfigs(configs, printer); err != nil {
@@ -119,17 +117,49 @@ func runCommand(opts *Options, printer *output.Printer) error {
 		}
 	}
 
-	problems := append([]string{}, unplaced...)
+	return summarize(printer, opts.Check, len(placements), unplaced)
+}
 
-	if opts.Check && len(placements) > 0 {
+// reportPlacements lists the pages the command adds, or in check mode, the pages that are missing.
+func reportPlacements(printer *output.Printer, placements []Placement, check bool) {
+	if len(placements) == 0 {
+		return
+	}
+
+	header := "Added to the navigation:"
+	if check {
+		header = "Missing from the navigation:"
+	}
+
+	printer.Infof("%s\n", header)
+
+	for _, p := range placements {
+		printer.Infof("  %s (%s, %s)\n", p.Page, p.Group, filepath.Base(p.File))
+	}
+}
+
+// summarize prints the pages that need a person and returns a one-line error.
+func summarize(printer *output.Printer, check bool, placed int, unplaced []string) error {
+	var problems []string
+
+	if check && placed > 0 {
 		problems = append(problems, fmt.Sprintf(
-			"%d page(s) missing from the navigation. Run `docli gen nav` to add them",
-			len(placements),
-		))
+			"%d page(s) missing from the navigation. Run `docli gen nav` to add them", placed))
+	}
+
+	if len(unplaced) > 0 {
+		printer.Errf("Can't place these pages:\n")
+
+		for _, msg := range unplaced {
+			printer.Errf("  %s\n", msg)
+		}
+
+		problems = append(problems, fmt.Sprintf(
+			"%d page(s) need a group. Add them to the navigation by hand", len(unplaced)))
 	}
 
 	if len(problems) > 0 {
-		return errors.New(strings.Join(problems, "\n"))
+		return errors.New(strings.Join(problems, ". "))
 	}
 
 	return nil
